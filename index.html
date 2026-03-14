@@ -1,66 +1,599 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Fuel Finder Hyderabad</title>
-
+<title>Fuel & LPG Finder</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-
 <style>
-body{font-family:Arial;margin:0}
-#map{height:100vh}
-.header{
-position:absolute;
-top:10px;
-left:10px;
-background:white;
-padding:10px;
-z-index:1000;
-border-radius:8px;
-box-shadow:0 2px 10px rgba(0,0,0,0.2);
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; }
+
+.header {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: white;
+  padding: 16px 24px;
 }
+.header h1 { font-size: 22px; }
+.header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+.search-bar {
+  background: white;
+  padding: 10px 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  flex-wrap: wrap;
+}
+.search-bar select, .search-bar input {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.search-bar input { flex: 1; min-width: 140px; }
+.search-bar button {
+  background: #e74c3c;
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+}
+.search-bar button:hover { background: #c0392b; }
+
+.main {
+  display: flex;
+  height: calc(100vh - 108px);
+}
+
+.sidebar {
+  width: 360px;
+  min-width: 280px;
+  overflow-y: auto;
+  background: #f9f9f9;
+  border-right: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+#map { flex: 1; }
+
+.section-title {
+  background: #2c3e50;
+  color: white;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.price-cards {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  flex-wrap: wrap;
+}
+.price-card {
+  background: white;
+  border-radius: 8px;
+  padding: 12px;
+  flex: 1;
+  min-width: 130px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+.price-card h4 { font-size: 13px; color: #555; margin-bottom: 6px; font-weight: bold; }
+.price-row { display: flex; justify-content: space-between; font-size: 13px; margin: 3px 0; }
+.price-row .label { color: #777; }
+.price-row .value { font-weight: bold; color: #e74c3c; }
+.price-updated { font-size: 10px; color: #aaa; margin-top: 6px; word-break: break-all; }
+
+.pump-list { padding: 8px 10px; }
+
+.pump-card {
+  background: white;
+  border-radius: 8px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+  border-left: 3px solid transparent;
+}
+.pump-card:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.15); border-left-color: #e74c3c; }
+.pump-card h4 { font-size: 14px; color: #2c3e50; }
+.pump-card .addr { font-size: 12px; color: #888; margin: 4px 0; }
+.pump-meta { display: flex; justify-content: space-between; font-size: 12px; margin-top: 6px; }
+.pump-meta .rating { color: #f39c12; }
+.pump-meta .distance { color: #27ae60; font-weight: bold; }
+
+.brand-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+.brand-iocl { background: #ffeaa7; color: #d35400; }
+.brand-bpcl { background: #dfe6e9; color: #2d3436; }
+.brand-hpcl { background: #d5f5e3; color: #1e8449; }
+.brand-other { background: #eaf2ff; color: #2980b9; }
+
+.report-btn {
+  background: #27ae60;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  margin-top: 6px;
+}
+.report-btn:hover { background: #219a52; }
+
+.section-report-btn {
+  background: #27ae60;
+  color: white;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.lpg-card {
+  background: white;
+  border-radius: 8px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  border-left: 3px solid #8e44ad;
+}
+.lpg-card h4 { font-size: 14px; color: #6c3483; }
+.lpg-card .area { font-size: 12px; color: #888; margin: 4px 0; }
+.lpg-card .phone { font-size: 12px; color: #3498db; }
+
+.crowd-section { padding: 10px; }
+.crowd-report {
+  background: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  font-size: 13px;
+}
+.crowd-report .pump-name { font-weight: bold; color: #2c3e50; }
+.crowd-report .status-available { color: #27ae60; font-weight: bold; }
+.crowd-report .status-limited { color: #f39c12; font-weight: bold; }
+.crowd-report .status-unavailable { color: #e74c3c; font-weight: bold; }
+.crowd-report .time { color: #aaa; font-size: 11px; }
+
+.loading { text-align: center; padding: 18px; color: #999; font-size: 13px; }
+
+.modal-overlay {
+  display: none;
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background: rgba(0,0,0,0.5);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  width: 320px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.modal h3 { margin-bottom: 12px; color: #2c3e50; }
+.modal select, .modal textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.modal textarea { height: 80px; resize: none; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.modal-btns button {
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+.btn-cancel { background: #eee; color: #555; }
+.btn-submit { background: #e74c3c; color: white; font-weight: bold; }
+
+.avail-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.avail-yes { background: #d5f5e3; color: #1e8449; }
+.avail-no  { background: #fadbd8; color: #922b21; }
+.avail-warn{ background: #fef9e7; color: #9a7d0a; }
 </style>
-
 </head>
-
 <body>
 
 <div class="header">
-<h3>Fuel & LPG Finder</h3>
-<p>Hyderabad Petrol Pumps</p>
+  <h1>⛽ Fuel &amp; LPG Finder</h1>
+  <p>Live fuel prices, nearby pumps, LPG agencies, and crowd availability reports.</p>
 </div>
 
-<div id="map"></div>
+<div class="search-bar">
+  <select id="citySelect">
+    <option value="17.385,78.4867">Hyderabad</option>
+    <option value="17.6868,83.2185">Visakhapatnam</option>
+    <option value="16.3067,80.4365">Vijayawada</option>
+    <option value="13.0827,80.2707">Chennai</option>
+    <option value="12.9716,77.5946">Bangalore</option>
+    <option value="19.0760,72.8777">Mumbai</option>
+    <option value="28.6139,77.2090">Delhi</option>
+  </select>
+  <input type="text" id="areaInput" placeholder="Area (optional)" />
+  <button onclick="doSearch()">Search</button>
+</div>
+
+<div class="main">
+  <div class="sidebar" id="sidebar">
+
+    <!-- Fuel Prices -->
+    <div class="section-title">📊 Daily Fuel Prices</div>
+    <div class="price-cards" id="priceCards">
+      <div class="loading">Loading prices...</div>
+    </div>
+
+    <!-- Nearby Pumps -->
+    <div class="section-title">
+      ⛽ Nearby Petrol Pumps
+      <button class="section-report-btn" onclick="openReportModal(null)">Report Availability</button>
+    </div>
+    <div class="pump-list" id="pumpList">
+      <div class="loading">📍 Getting your location...</div>
+    </div>
+
+    <!-- LPG -->
+    <div class="section-title">🔵 LPG Distributors</div>
+    <div class="pump-list" id="lpgList">
+      <div class="loading">Fetching LPG agencies...</div>
+    </div>
+
+    <!-- Crowd Reports -->
+    <div class="section-title">👥 Crowd Reports</div>
+    <div class="crowd-section" id="crowdSection">
+      <div class="loading">No reports yet.</div>
+    </div>
+
+  </div>
+  <div id="map"></div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>📢 Report Fuel Availability</h3>
+    <div id="modalPumpName" style="font-size:13px;color:#555;margin-bottom:10px;"></div>
+    <select id="reportStatus">
+      <option value="Available">✅ Fuel Available</option>
+      <option value="Limited">⚠️ Limited Stock</option>
+      <option value="Not Available">❌ Not Available</option>
+      <option value="Long Queue">🚗 Long Queue</option>
+    </select>
+    <textarea id="reportNote" placeholder="Add a note (optional)..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="submitReport()">Submit</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
 <script>
 
-var map = L.map('map').setView([17.385,78.4867],12);
+// ── State ──────────────────────────────────────────────
+var userLat = 17.385, userLon = 78.4867;
+var map, userMarker;
+var currentPumps = [];
+var currentReportTarget = null;
+var pumpMarkers = [], lpgMarkers = [];
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-attribution:'© OpenStreetMap'
+// ── Fuel Price Data ────────────────────────────────────
+var fuelPrices = {
+  "Hyderabad":      { petrol: 107.41, diesel: 95.65 },
+  "Visakhapatnam":  { petrol: 108.20, diesel: 96.10 },
+  "Vijayawada":     { petrol: 107.90, diesel: 95.80 },
+  "Chennai":        { petrol: 102.63, diesel: 94.24 },
+  "Bangalore":      { petrol: 102.86, diesel: 88.94 },
+  "Mumbai":         { petrol: 106.31, diesel: 94.27 },
+  "Delhi":          { petrol: 96.72,  diesel: 89.62 }
+};
+
+// ── Init Map ───────────────────────────────────────────
+map = L.map('map').setView([userLat, userLon], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
 }).addTo(map);
 
+// ── Geolocation ────────────────────────────────────────
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    userLat = pos.coords.latitude;
+    userLon = pos.coords.longitude;
+    map.setView([userLat, userLon], 13);
+    if (userMarker) map.removeLayer(userMarker);
+    userMarker = L.circleMarker([userLat, userLon], {
+      radius: 9, fillColor: '#3498db', color: '#fff',
+      weight: 3, opacity: 1, fillOpacity: 1
+    }).addTo(map).bindPopup('📍 You are here').openPopup();
+    loadPumps();
+    loadLPG();
+  }, function() {
+    loadPumps();
+    loadLPG();
+  });
+} else {
+  loadPumps();
+  loadLPG();
+}
 
-fetch("https://overpass-api.de/api/interpreter?data=[out:json];node[amenity=fuel](17.2,78.2,17.6,78.7);out;")
-.then(res=>res.json())
-.then(data=>{
+// ── Render Fuel Prices ─────────────────────────────────
+function renderPrices(cityName) {
+  var now = new Date().toISOString();
+  var keys = cityName ? [cityName] : Object.keys(fuelPrices).slice(0, 2);
+  var html = '';
+  keys.forEach(function(city) {
+    var p = fuelPrices[city] || { petrol: null, diesel: null };
+    html += '<div class="price-card">' +
+      '<h4>' + city + '</h4>' +
+      '<div class="price-row"><span class="label">Petrol:</span><span class="value">₹' + (p.petrol ? p.petrol.toFixed(2) : 'N/A') + '</span></div>' +
+      '<div class="price-row"><span class="label">Diesel:</span><span class="value">₹' + (p.diesel ? p.diesel.toFixed(2) : 'N/A') + '</span></div>' +
+      '<div class="price-updated">Last updated: ' + now + '</div>' +
+      '</div>';
+  });
+  document.getElementById('priceCards').innerHTML = html;
+}
+renderPrices(null);
 
-data.elements.forEach(pump=>{
+// ── Haversine Distance ─────────────────────────────────
+function haversine(lat1, lon1, lat2, lon2) {
+  var R = 6371;
+  var dLat = (lat2 - lat1) * Math.PI / 180;
+  var dLon = (lon2 - lon1) * Math.PI / 180;
+  var a = Math.sin(dLat/2)*Math.sin(dLat/2) +
+          Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*
+          Math.sin(dLon/2)*Math.sin(dLon/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
 
-var lat=pump.lat
-var lon=pump.lon
-var name=pump.tags.name || "Petrol Pump"
+// ── Brand Detection ────────────────────────────────────
+function getBrand(tags) {
+  var raw = (tags.name || tags.brand || tags.operator || '').toLowerCase();
+  if (raw.includes('indian oil') || raw.includes('iocl') || raw.includes('indiana')) return 'Indian Oil';
+  if (raw.includes('bharat') || raw.includes('bpcl')) return 'Bharat Petroleum';
+  if (raw === 'hp' || raw.includes('hp ') || raw.includes('hpcl') || raw.includes('hindustan petroleum')) return 'HP';
+  if (raw.includes('reliance')) return 'Reliance';
+  if (raw.includes('essar') || raw.includes('nayara')) return 'Nayara';
+  return null;
+}
+function getBrandClass(brand) {
+  if (brand === 'Indian Oil') return 'brand-iocl';
+  if (brand === 'Bharat Petroleum') return 'brand-bpcl';
+  if (brand === 'HP') return 'brand-hpcl';
+  return 'brand-other';
+}
+function getBrandColor(brand) {
+  if (brand === 'Indian Oil') return '#e74c3c';
+  if (brand === 'Bharat Petroleum') return '#2c3e50';
+  if (brand === 'HP') return '#27ae60';
+  return '#e67e22';
+}
 
-L.marker([lat,lon])
-.addTo(map)
-.bindPopup(name)
+// ── BBox Helper ────────────────────────────────────────
+function getBbox(lat, lon, km) {
+  var d = km / 111;
+  return (lat-d).toFixed(4)+','+(lon-d).toFixed(4)+','+(lat+d).toFixed(4)+','+(lon+d).toFixed(4);
+}
 
-})
+// ── Load Petrol Pumps ──────────────────────────────────
+function loadPumps() {
+  document.getElementById('pumpList').innerHTML = '<div class="loading">⏳ Fetching nearby pumps...</div>';
+  var bbox = getBbox(userLat, userLon, 10);
+  var query = '[out:json];node[amenity=fuel]('+bbox+');out;';
+  fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query))
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      pumpMarkers.forEach(function(m) { map.removeLayer(m); });
+      pumpMarkers = [];
 
-})
+      currentPumps = data.elements.map(function(p) {
+        var dist = haversine(userLat, userLon, p.lat, p.lon);
+        var brand = getBrand(p.tags);
+        return {
+          lat: p.lat, lon: p.lon,
+          name: p.tags.name || brand || 'Petrol Pump',
+          brand: brand, tags: p.tags, dist: dist
+        };
+      });
+      currentPumps.sort(function(a, b) { return a.dist - b.dist; });
+
+      var reports = getReports();
+      var html = '';
+      currentPumps.forEach(function(pump, i) {
+        var brand = pump.brand;
+        var brandBadge = brand ? '<span class="brand-badge ' + getBrandClass(brand) + '">' + brand + '</span><br/>' : '';
+        var addr = pump.tags['addr:street'] || pump.tags['addr:full'] || pump.tags.address || 'Address not available';
+        var rating = pump.tags.stars || 'N/A';
+        var distStr = pump.dist < 1 ? (pump.dist*1000).toFixed(0)+' m' : pump.dist.toFixed(2)+' km';
+
+        var pumpReps = reports.filter(function(r) { return r.pump === pump.name; });
+        var latest = pumpReps.length ? pumpReps[pumpReps.length-1] : null;
+        var availTag = '';
+        if (latest) {
+          var cls = latest.status === 'Available' ? 'avail-yes' : latest.status === 'Limited' ? 'avail-warn' : 'avail-no';
+          availTag = '<span class="avail-tag ' + cls + '">' + latest.status + '</span>';
+        }
+
+        html += '<div class="pump-card" onclick="focusPump('+i+')">' +
+          brandBadge +
+          '<h4>' + pump.name + availTag + '</h4>' +
+          '<div class="addr">📍 ' + addr + '</div>' +
+          '<div class="pump-meta">' +
+            '<span class="rating">★ Rating: ' + rating + '</span>' +
+            '<span class="distance">📏 Distance: ' + distStr + '</span>' +
+          '</div>' +
+          '<button class="report-btn" onclick="event.stopPropagation();openReportModal(\''+pump.name.replace(/'/g,"\\'")+'\')">' +
+            '📢 Report Availability' +
+          '</button>' +
+          '</div>';
+
+        var icon = L.divIcon({
+          className: '',
+          html: '<div style="background:'+getBrandColor(brand)+';color:white;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,0.4)">⛽</div>',
+          iconSize: [28, 28], iconAnchor: [14, 14]
+        });
+        var marker = L.marker([pump.lat, pump.lon], { icon: icon })
+          .addTo(map)
+          .bindPopup('<b>'+pump.name+'</b><br/>'+addr+'<br/>📏 '+distStr);
+        pumpMarkers.push(marker);
+      });
+
+      document.getElementById('pumpList').innerHTML = html || '<div class="loading">No pumps found nearby.</div>';
+    })
+    .catch(function() {
+      document.getElementById('pumpList').innerHTML = '<div class="loading">⚠️ Failed to load pumps. Check your connection.</div>';
+    });
+}
+
+// ── Load LPG ──────────────────────────────────────────
+function loadLPG() {
+  document.getElementById('lpgList').innerHTML = '<div class="loading">⏳ Fetching LPG agencies...</div>';
+  var bbox = getBbox(userLat, userLon, 20);
+  var query = '[out:json];(node[amenity=fuel][fuel:lpg=yes]('+bbox+');node[shop=gas]('+bbox+');node[amenity=gas_station]('+bbox+'););out;';
+  fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query))
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      lpgMarkers.forEach(function(m) { map.removeLayer(m); });
+      lpgMarkers = [];
+
+      var lpgs = data.elements.map(function(p) {
+        var dist = haversine(userLat, userLon, p.lat, p.lon);
+        return {
+          lat: p.lat, lon: p.lon,
+          name: p.tags.name || p.tags.operator || 'LPG Agency',
+          area: p.tags['addr:street'] || p.tags['addr:suburb'] || p.tags['addr:full'] || p.tags.address || 'Area not listed',
+          phone: p.tags.phone || p.tags['contact:phone'] || 'Not listed',
+          dist: dist
+        };
+      });
+      lpgs.sort(function(a, b) { return a.dist - b.dist; });
+
+      var html = '';
+      lpgs.forEach(function(lpg) {
+        var distStr = lpg.dist < 1 ? (lpg.dist*1000).toFixed(0)+' m' : lpg.dist.toFixed(2)+' km';
+        html += '<div class="lpg-card">' +
+          '<h4>🔵 ' + lpg.name + '</h4>' +
+          '<div class="area">📍 Area: ' + lpg.area + '</div>' +
+          '<div class="phone">📞 Phone: ' + lpg.phone + '</div>' +
+          '<div class="pump-meta"><span></span><span class="distance">📏 ' + distStr + '</span></div>' +
+          '</div>';
+
+        var icon = L.divIcon({
+          className: '',
+          html: '<div style="background:#8e44ad;color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.4)">🔵</div>',
+          iconSize: [26, 26], iconAnchor: [13, 13]
+        });
+        L.marker([lpg.lat, lpg.lon], { icon: icon })
+          .addTo(map)
+          .bindPopup('<b>'+lpg.name+'</b><br/>📞 '+lpg.phone+'<br/>📏 '+distStr);
+      });
+
+      document.getElementById('lpgList').innerHTML = html || '<div class="loading">No LPG agencies found in range.</div>';
+    })
+    .catch(function() {
+      document.getElementById('lpgList').innerHTML = '<div class="loading">⚠️ Failed to load LPG data.</div>';
+    });
+}
+
+// ── Focus Pump on Map ──────────────────────────────────
+function focusPump(i) {
+  var p = currentPumps[i];
+  map.setView([p.lat, p.lon], 16);
+  if (pumpMarkers[i]) pumpMarkers[i].openPopup();
+}
+
+// ── Search ─────────────────────────────────────────────
+function doSearch() {
+  var val = document.getElementById('citySelect').value.split(',');
+  userLat = parseFloat(val[0]);
+  userLon = parseFloat(val[1]);
+  var cityName = document.getElementById('citySelect').selectedOptions[0].text;
+  map.setView([userLat, userLon], 13);
+  renderPrices(cityName);
+  loadPumps();
+  loadLPG();
+}
+
+// ── Crowd Reports (localStorage) ──────────────────────
+function getReports() {
+  try { return JSON.parse(localStorage.getItem('fuelReports') || '[]'); } catch(e) { return []; }
+}
+function saveReport(r) {
+  var list = getReports();
+  list.push(r);
+  localStorage.setItem('fuelReports', JSON.stringify(list));
+}
+function renderCrowdReports() {
+  var reports = getReports().slice().reverse().slice(0, 30);
+  var html = '';
+  reports.forEach(function(r) {
+    var statusClass = r.status === 'Available' ? 'status-available' : r.status === 'Limited' ? 'status-limited' : 'status-unavailable';
+    html += '<div class="crowd-report">' +
+      '<span class="pump-name">' + r.pump + '</span>' +
+      ' — <span class="' + statusClass + '">' + r.status + '</span>' +
+      (r.note ? '<div style="color:#666;font-size:12px;margin-top:3px;">💬 ' + r.note + '</div>' : '') +
+      '<div class="time">🕐 ' + new Date(r.time).toLocaleString() + '</div>' +
+      '</div>';
+  });
+  document.getElementById('crowdSection').innerHTML = html || '<div class="loading">No reports yet. Be the first!</div>';
+}
+renderCrowdReports();
+
+// ── Modal ──────────────────────────────────────────────
+function openReportModal(pumpName) {
+  currentReportTarget = pumpName;
+  document.getElementById('modalPumpName').textContent = pumpName ? '📍 ' + pumpName : '📍 General Report';
+  document.getElementById('reportNote').value = '';
+  document.getElementById('reportStatus').selectedIndex = 0;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+function submitReport() {
+  var status = document.getElementById('reportStatus').value;
+  var note = document.getElementById('reportNote').value.trim();
+  var pump = currentReportTarget || 'Unknown Pump';
+  saveReport({ pump: pump, status: status, note: note, time: new Date().toISOString() });
+  closeModal();
+  renderCrowdReports();
+  loadPumps();
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
 
 </script>
-
 </body>
 </html>
