@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fuel Finder Hyderabad</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body{font-family:Arial;margin:0}
+#map{height:100vh}
+.header{
+position:absolute;
+top:10px;
+left:10px;
+background:white;
+padding:10px;
+z-index:1000;
+border-radius:8px;
+box-shadow:0 2px 10px rgba(0,0,0,0.2);
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+<h3>Fuel & LPG Finder</h3>
+<p>Hyderabad Petrol Pumps</p>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+
+var map = L.map('map').setView([17.385,78.4867],12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+attribution:'© OpenStreetMap'
+}).addTo(map);
+
+
+fetch("https://overpass-api.de/api/interpreter?data=[out:json];node[amenity=fuel](17.2,78.2,17.6,78.7);out;")
+.then(res=>res.json())
+.then(data=>{
+
+data.elements.forEach(pump=>{
+
+var lat=pump.lat
+var lon=pump.lon
+var name=pump.tags.name || "Petrol Pump"
+
+L.marker([lat,lon])
+.addTo(map)
+.bindPopup(name)
+
+})
+
+})
+
+</script>
+
+</body>
+</html>
